@@ -31,7 +31,7 @@ async def login(username: str, password: str, headless: bool = True) -> tuple[ob
         await page.click("#imageField")
         await page.wait_for_load_state("networkidle")
 
-        if "SM010" in page.url:
+        if "/SrMain/SM010" in page.url:
             raise RuntimeError(f"Login failed for user '{username}': still on login page")
 
         await page.close()
@@ -44,4 +44,4 @@ async def login(username: str, password: str, headless: bool = True) -> tuple[ob
 
 
 def is_session_expired(page: Page) -> bool:
-    return "SM010" in page.url
+    return "/SrMain/SM010" in page.url
