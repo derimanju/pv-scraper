@@ -1,4 +1,3 @@
-import asyncio
 from bs4 import BeautifulSoup
 from playwright.async_api import async_playwright, BrowserContext, Page
 
@@ -22,25 +21,26 @@ async def login(username: str, password: str, headless: bool = True) -> tuple[ob
     browser = await playwright.chromium.launch(headless=headless)
     context = await browser.new_context()
     page = await context.new_page()
+    try:
+        await page.goto(LOGIN_URL)
+        html = await page.content()
+        extract_viewstate_fields(html)  # verify page loaded correctly
 
-    await page.goto(LOGIN_URL)
-    html = await page.content()
-    viewstate = extract_viewstate_fields(html)
+        await page.fill("#Txt_1", username)
+        await page.fill("#Txt_2", password)
+        await page.click("#imageField")
+        await page.wait_for_load_state("networkidle")
 
-    await page.fill("#Txt_1", username)
-    await page.fill("#Txt_2", password)
-    await page.click("#imageField")
-    await page.wait_for_load_state("networkidle")
+        if "SM010" in page.url:
+            raise RuntimeError(f"Login failed for user '{username}': still on login page")
 
-    current_url = page.url
-    if "SM010" in current_url:
+        await page.close()
+        return playwright, context
+    except Exception:
         await context.close()
         await browser.close()
         await playwright.stop()
-        raise RuntimeError(f"Login failed for user '{username}': still on login page")
-
-    await page.close()
-    return playwright, context
+        raise
 
 
 def is_session_expired(page: Page) -> bool:
