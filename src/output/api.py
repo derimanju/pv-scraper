@@ -1,9 +1,22 @@
 import csv
 import io
+import os
 import sqlite3
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import StreamingResponse
 from src.output.sqlite import SQLiteAdapter
+
+
+def create_app_from_config() -> FastAPI:
+    """uvicorn --factory 용 래퍼: config.yaml의 DB 경로에서 adapter 생성."""
+    import yaml
+    with open("config/config.yaml") as f:
+        cfg = yaml.safe_load(f)
+    path = cfg["output"]["path"]
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    adapter = SQLiteAdapter(path)
+    adapter.setup()
+    return create_app(adapter)
 
 
 def create_app(adapter: SQLiteAdapter) -> FastAPI:

@@ -52,6 +52,26 @@ class SQLiteAdapter(OutputAdapter):
                 )
             )
 
+    def replace(self, record: DataRecord) -> None:
+        with sqlite3.connect(self.path) as conn:
+            conn.execute(
+                "DELETE FROM generation_data WHERE account_id=? AND data_type=? AND period=?",
+                (record.account_id, record.data_type, record.period),
+            )
+            conn.execute(
+                "INSERT INTO generation_data "
+                "(account_id, data_type, period, kwh, generation_hours, "
+                "extra_fields, completeness_score, validation_status, collected_at, version) "
+                "VALUES (?,?,?,?,?,?,?,?,?,?)",
+                (
+                    record.account_id, record.data_type, record.period,
+                    record.kwh, record.generation_hours,
+                    json.dumps(record.extra_fields, ensure_ascii=False),
+                    record.completeness_score, record.validation_status,
+                    record.collected_at.isoformat(), 1,
+                ),
+            )
+
     def query(self, account_id: str, data_type: str | None = None,
               period: str | None = None) -> list[DataRecord]:
         sql = "SELECT * FROM generation_data WHERE account_id=?"

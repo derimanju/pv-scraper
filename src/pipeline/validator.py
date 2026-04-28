@@ -1,16 +1,19 @@
 from src.models import DataRecord
 
-REQUIRED_FIELDS = ["kwh", "generation_hours"]
+# hourly 페이지에는 발전시간 컬럼이 없으므로 kwh만 필수
+REQUIRED_FIELDS_BY_TYPE: dict[str, list[str]] = {
+    "hourly": ["kwh"],
+    "daily": ["kwh", "generation_hours"],
+    "monthly": ["kwh", "generation_hours"],
+    "yearly": ["kwh", "generation_hours"],
+}
+REQUIRED_FIELDS = ["kwh", "generation_hours"]  # 기본값 (집계 레코드용)
 
 
 def validate(record: DataRecord) -> DataRecord:
-    present = 0
-    total = len(REQUIRED_FIELDS)
-
-    for field in REQUIRED_FIELDS:
-        val = getattr(record, field)
-        if val is not None:
-            present += 1
+    fields = REQUIRED_FIELDS_BY_TYPE.get(record.data_type, REQUIRED_FIELDS)
+    present = sum(1 for f in fields if getattr(record, f) is not None)
+    total = len(fields)
 
     score = (present / total) * 100.0
 

@@ -43,6 +43,32 @@ def build_adapter(cfg: dict) -> SQLiteAdapter:
     return adapter
 
 
+def _extract_period(row: dict, dtype_str: str) -> str | None:
+    """페이지별 기간 컬럼을 정규화된 기간 문자열로 변환. Sum 행이면 None 반환."""
+    name = row.get("발전소명", row.get("현장명", ""))
+    if name == "Sum":
+        return None
+
+    now = datetime.now()
+    if dtype_str == "hourly":
+        val = row.get("시간", "")
+        return val if val else None
+    elif dtype_str == "daily":
+        day = row.get("날짜", "")
+        if not day.isdigit():
+            return None
+        return f"{now.strftime('%Y-%m')}-{day.zfill(2)}"
+    elif dtype_str == "monthly":
+        month = row.get("월", "")
+        if not month.isdigit():
+            return None
+        return f"{now.strftime('%Y')}-{month.zfill(2)}"
+    elif dtype_str == "yearly":
+        year = row.get("연도", "")
+        return year if year else None
+    return None
+
+
 async def run_historical(account: dict, adapter: SQLiteAdapter, cfg: dict) -> None:
     headless = cfg["scraper"].get("headless", True)
     playwright, context = await login(account["username"], account["password"], headless)
@@ -52,9 +78,10 @@ async def run_historical(account: dict, adapter: SQLiteAdapter, cfg: dict) -> No
         html_map = await collector.collect_all_historical()
         for dtype_str, html in html_map.items():
             rows = parse_table(html)
-            # Historical: 각 행이 하나의 시간 단위
             for row in rows:
-                period = row.get("시간", row.get("일자", row.get("월", row.get("연도", "unknown"))))
+                period = _extract_period(row, dtype_str)
+                if period is None:
+                    continue
                 record = normalize([row], account_id=account["id"],
                                    data_type=dtype_str, period=period)
                 record = validate(record)
@@ -75,35 +102,39 @@ async def run_incremental(account: dict, adapter: SQLiteAdapter, cfg: dict) -> N
         html = await collector.collect_incremental()
         rows = parse_table(html)
 
-        hourly_records = []
         for row in rows:
-            period_val = row.get("시간", "unknown")
-            period = f"{today} {period_val}"
+            name = row.get("발전소명", row.get("현장명", ""))
+            if name == "Sum":
+                continue
+            # 사이트의 시간 컬럼값: "2026-04-28 00:00" 형태 (날짜 포함)
+            period = row.get("시간", f"{today} unknown")
             record = normalize([row], account_id=account["id"],
                                data_type="hourly", period=period)
             record = validate(record)
             adapter.save(record)
-            hourly_records.append(record)
 
-        # 집계 저장
-        daily = aggregate_daily(hourly_records, account["id"], today)
-        adapter.save(daily)
+        # 오늘의 모든 시간별 레코드를 DB에서 조회하여 집계
+        all_hourly = adapter.query(account["id"], "hourly")
+        today_hourly = [r for r in all_hourly if r.period.startswith(today)]
+
+        daily = aggregate_daily(today_hourly, account["id"], today)
+        adapter.replace(daily)
 
         month = datetime.now().strftime("%Y-%m")
-        daily_records = adapter.query(account["id"], "daily")
+        all_daily = adapter.query(account["id"], "daily")
         monthly = aggregate_monthly(
-            [r for r in daily_records if r.period.startswith(month)],
-            account["id"], month
+            [r for r in all_daily if r.period.startswith(month)],
+            account["id"], month,
         )
-        adapter.save(monthly)
+        adapter.replace(monthly)
 
         year = datetime.now().strftime("%Y")
-        monthly_records = adapter.query(account["id"], "monthly")
+        all_monthly = adapter.query(account["id"], "monthly")
         yearly = aggregate_yearly(
-            [r for r in monthly_records if r.period.startswith(year)],
-            account["id"], year
+            [r for r in all_monthly if r.period.startswith(year)],
+            account["id"], year,
         )
-        adapter.save(yearly)
+        adapter.replace(yearly)
 
         log_account_result(account["id"], True, "incremental complete")
     finally:

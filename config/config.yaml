@@ -1,5 +1,5 @@
 scheduler:
-  run_mode: historical          # historical | incremental
+  run_mode: incremental         # historical | incremental
   incremental_runs_per_day: 5   # 하루 수집 횟수 (incremental 모드)
 
 executor:
@@ -21,4 +21,4 @@ scraper:
     yearly: https://pv.hyosung.com/SrStMng/SSM055.aspx
   retry_max: 3
   retry_backoff_seconds: [1, 2, 4]
-  headless: true
+  headless: false

@@ -16,15 +16,24 @@ def test_passed_when_all_fields_present():
     assert result.completeness_score == 100.0
 
 
+def test_hourly_passed_with_kwh_only():
+    # hourly 페이지는 generation_hours 컬럼이 없으므로 kwh만 있어도 passed
+    r = _make_record(data_type="hourly", kwh=50.0, generation_hours=None)
+    result = validate(r)
+    assert result.validation_status == "passed"
+    assert result.completeness_score == 100.0
+
+
 def test_partial_when_kwh_missing():
-    r = _make_record(kwh=None, generation_hours=2.5)
+    # daily/monthly/yearly에서는 kwh+generation_hours 모두 필수
+    r = _make_record(data_type="daily", period="2026-04-28", kwh=None, generation_hours=2.5)
     result = validate(r)
     assert result.validation_status == "partial"
     assert result.completeness_score == 50.0
 
 
 def test_failed_when_all_missing():
-    r = _make_record(kwh=None, generation_hours=None)
+    r = _make_record(data_type="daily", period="2026-04-28", kwh=None, generation_hours=None)
     result = validate(r)
     assert result.validation_status == "failed"
     assert result.completeness_score == 0.0

@@ -1,7 +1,7 @@
 from src.models import DataRecord
 
 KWH_COLUMN_KEYWORDS = ["발전량", "kwh", "생산량"]
-HOURS_COLUMN_KEYWORDS = ["발전시간", "시간"]
+HOURS_COLUMN_KEYWORDS = ["발전시간"]
 
 
 def _parse_float(value: str) -> float | None:
