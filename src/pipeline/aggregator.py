@@ -5,8 +5,12 @@ from datetime import datetime
 def _sum_records(records: list[DataRecord], account_id: str,
                  data_type: str, period: str) -> DataRecord:
     valid = [r for r in records if r.validation_status != "failed"]
-    total_kwh = sum(r.kwh for r in valid if r.kwh is not None) or None
-    total_hours = sum(r.generation_hours for r in valid if r.generation_hours is not None) or None
+
+    kwh_values = [r.kwh for r in valid if r.kwh is not None]
+    hours_values = [r.generation_hours for r in valid if r.generation_hours is not None]
+
+    total_kwh = sum(kwh_values) if kwh_values else None
+    total_hours = sum(hours_values) if hours_values else None
     score = (len(valid) / len(records) * 100.0) if records else 0.0
 
     return DataRecord(

@@ -56,3 +56,13 @@ def test_aggregate_yearly_sums_monthly():
     assert yearly.kwh == 3000.0
     assert yearly.period == "2026"
     assert yearly.data_type == "yearly"
+
+
+def test_aggregate_daily_preserves_zero_kwh():
+    records = [
+        _hourly("2026-04-28 00:00", 0.0, 0.0),
+        _hourly("2026-04-28 01:00", 0.0, 0.0),
+    ]
+    daily = aggregate_daily(records, account_id="acc1", date="2026-04-28")
+    assert daily.kwh == 0.0
+    assert daily.generation_hours == 0.0
