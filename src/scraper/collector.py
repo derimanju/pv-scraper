@@ -51,10 +51,14 @@ class Collector:
                 await asyncio.sleep(backoff[min(attempt, len(backoff) - 1)])
                 if attempt == retry - 1:
                     raise
-        return ""
+        raise RuntimeError(
+            f"Max retries exceeded collecting {data_type.value}: session could not be recovered"
+        )
 
     async def _relogin(self):
         await self.context.close()
+        if self._playwright is not None:
+            await self._playwright.stop()
         self._playwright, self.context = await login(
             self._username, self._password, self._headless
         )
