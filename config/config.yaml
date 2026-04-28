@@ -1,0 +1,24 @@
+scheduler:
+  run_mode: historical          # historical | incremental
+  incremental_runs_per_day: 5   # 하루 수집 횟수 (incremental 모드)
+
+executor:
+  max_concurrent: 2
+  delay_between_seconds: 30
+  jitter_seconds: 10
+
+output:
+  type: sqlite
+  path: ./data/results.db
+
+scraper:
+  base_url: https://pv.hyosung.com
+  login_url: https://pv.hyosung.com/SrMain/SM010.aspx
+  data_urls:
+    hourly: https://pv.hyosung.com/SrStMng/SSM010.aspx
+    daily: https://pv.hyosung.com/SrStMng/SSM030.aspx
+    monthly: https://pv.hyosung.com/SrStMng/SSM050.aspx
+    yearly: https://pv.hyosung.com/SrStMng/SSM055.aspx
+  retry_max: 3
+  retry_backoff_seconds: [1, 2, 4]
+  headless: true
