@@ -36,7 +36,7 @@ class DataTab:
         tk.Button(flt, text="CSV 내보내기", command=self._export_csv).pack(side="right")
 
         # Canvas 차트
-        self._canvas = tk.Canvas(self.frame, height=220, bg="white",
+        self._canvas = tk.Canvas(self.frame, height=400, bg="white",
                                   highlightthickness=1, highlightbackground="#ccc")
         self._canvas.pack(fill="x", padx=10, pady=(0, 5))
         self._canvas.bind("<Configure>", lambda e: self._draw_chart())
@@ -61,7 +61,10 @@ class DataTab:
         sb.pack(side="left", fill="y")
 
     def _refresh_accounts(self) -> None:
-        values = [a["id"] for a in load_accounts()]
+        try:
+            values = [a["id"] for a in load_accounts()]
+        except (FileNotFoundError, KeyError):
+            values = []
         self._account_cb["values"] = values
         if values:
             self._account_var.set(values[0])
@@ -70,7 +73,14 @@ class DataTab:
         account_id = self._account_var.get()
         if not account_id:
             return
-        self._records = self.adapter.query(account_id, self._type_var.get())
+        try:
+            self._records = sorted(
+                self.adapter.query(account_id, self._type_var.get()),
+                key=lambda r: r.period,
+            )
+        except Exception as e:
+            messagebox.showerror("오류", f"데이터 조회 실패: {e}")
+            return
         self._draw_chart()
         self._populate_table()
 
@@ -81,7 +91,7 @@ class DataTab:
             return
 
         w = self._canvas.winfo_width() or 860
-        h = 220
+        h = 400
         pl, pr, pt, pb = 65, 20, 20, 40
         chart_w = w - pl - pr
         chart_h = h - pt - pb
@@ -120,7 +130,7 @@ class DataTab:
                 r.period,
                 f"{r.kwh:,.1f}" if r.kwh is not None else "-",
                 f"{r.generation_hours:.1f}" if r.generation_hours is not None else "-",
-                f"{r.completeness_score:.0f}%",
+                f"{r.completeness_score:.0f}%" if r.completeness_score is not None else "-",
                 status_map.get(r.validation_status, r.validation_status),
             ))
 
@@ -135,15 +145,18 @@ class DataTab:
         )
         if not path:
             return
-        with open(path, "w", newline="", encoding="utf-8-sig") as f:
-            writer = csv.writer(f)
-            writer.writerow(["기간", "kWh", "발전시간(h)", "완전성(%)", "상태"])
-            for r in self._records:
-                writer.writerow([
-                    r.period,
-                    r.kwh if r.kwh is not None else "",
-                    r.generation_hours if r.generation_hours is not None else "",
-                    r.completeness_score,
-                    r.validation_status,
-                ])
-        messagebox.showinfo("완료", f"저장 완료:\n{path}")
+        try:
+            with open(path, "w", newline="", encoding="utf-8-sig") as f:
+                writer = csv.writer(f)
+                writer.writerow(["기간", "kWh", "발전시간(h)", "완전성(%)", "상태"])
+                for r in self._records:
+                    writer.writerow([
+                        r.period,
+                        r.kwh if r.kwh is not None else "",
+                        r.generation_hours if r.generation_hours is not None else "",
+                        r.completeness_score,
+                        r.validation_status,
+                    ])
+            messagebox.showinfo("완료", f"저장 완료:\n{path}")
+        except Exception as e:
+            messagebox.showerror("오류", f"저장 실패: {e}")
