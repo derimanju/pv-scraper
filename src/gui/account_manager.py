@@ -1,3 +1,4 @@
+# src/gui/account_manager.py
 import os
 import yaml
 
@@ -8,7 +9,7 @@ def load_accounts() -> list[dict]:
         data = yaml.safe_load(f) or {}
     return [
         {"id": a["id"], "username": a["username"]}
-        for a in data.get("accounts", [])
+        for a in (data.get("accounts") or [])
     ]
 
 
@@ -17,11 +18,13 @@ def add_account(account_id: str, username: str, password: str) -> None:
     with open("config/accounts.yaml") as f:
         data = yaml.safe_load(f) or {"accounts": []}
 
-    for a in data["accounts"]:
+    accounts = data.get("accounts") or []
+    for a in accounts:
         if a["id"] == account_id:
             raise ValueError(f"Account '{account_id}' already exists")
 
-    data["accounts"].append({"id": account_id, "username": username})
+    accounts.append({"id": account_id, "username": username})
+    data["accounts"] = accounts
     with open("config/accounts.yaml", "w") as f:
         yaml.dump(data, f, allow_unicode=True, default_flow_style=False)
 
@@ -33,7 +36,8 @@ def delete_account(account_id: str) -> None:
     with open("config/accounts.yaml") as f:
         data = yaml.safe_load(f) or {"accounts": []}
 
-    data["accounts"] = [a for a in data["accounts"] if a["id"] != account_id]
+    existing = data.get("accounts") or []
+    data["accounts"] = [a for a in existing if a["id"] != account_id]
     with open("config/accounts.yaml", "w") as f:
         yaml.dump(data, f, allow_unicode=True, default_flow_style=False)
 
@@ -49,9 +53,10 @@ def _write_env_key(key: str, value: str | None) -> None:
             lines = f.readlines()
 
     prefix = f"{key}="
-    new_lines = [l for l in lines if not l.startswith(prefix)]
+    new_lines = [line for line in lines if not line.startswith(prefix)]
     if value is not None:
         new_lines.append(f"{key}={value}\n")
 
-    with open(env_path, "w") as f:
-        f.writelines(new_lines)
+    if new_lines or os.path.exists(env_path):
+        with open(env_path, "w") as f:
+            f.writelines(new_lines)

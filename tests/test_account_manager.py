@@ -4,14 +4,6 @@ import yaml
 
 
 @pytest.fixture
-def tmp_env(tmp_path, monkeypatch):
-    env_file = tmp_path / ".env"
-    env_file.write_text("ACC1_PASSWORD=pass1\n")
-    monkeypatch.chdir(tmp_path)
-    return tmp_path
-
-
-@pytest.fixture
 def tmp_accounts(tmp_path, monkeypatch):
     cfg_dir = tmp_path / "config"
     cfg_dir.mkdir()
@@ -39,6 +31,7 @@ def test_add_account(tmp_accounts):
     add_account("acc2", "user2", "secret")
     accounts = load_accounts()
     assert len(accounts) == 2
+    assert accounts[0]["id"] == "acc1"
     assert accounts[1]["id"] == "acc2"
     # password in .env
     env = (tmp_accounts / ".env").read_text()
