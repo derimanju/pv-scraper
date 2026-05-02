@@ -48,7 +48,11 @@ class AccountsTab:
 
     def _refresh(self) -> None:
         self._listbox.delete(0, "end")
-        for acc in load_accounts():
+        try:
+            accounts = load_accounts()
+        except (FileNotFoundError, KeyError, OSError):
+            return
+        for acc in accounts:
             self._listbox.insert("end", f"{acc['id']:<14}{acc['username']}")
 
     def _add_account(self) -> None:
@@ -91,5 +95,9 @@ class AccountsTab:
                 f"계정 '{account_id}'을(를) 삭제하시겠습니까?"):
             return
 
-        delete_account(account_id)
+        try:
+            delete_account(account_id)
+        except Exception as e:
+            messagebox.showerror("오류", f"삭제 실패: {e}")
+            return
         self._refresh()
