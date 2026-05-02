@@ -166,7 +166,9 @@ def build_scheduler(cfg: dict, accounts: list[dict], adapter: SQLiteAdapter) -> 
 
         errors = await executor.run(account_ids, worker)
         log_critical_failure(len(account_ids), len(errors))
-        logger.info(f"Job done: {len(account_ids)-len(errors)}/{len(account_ids)} succeeded")
+        succeeded = len(account_ids) - len(errors)
+        logger.info(f"Job done: {succeeded}/{len(account_ids)} succeeded")
+        return (succeeded, len(account_ids))
 
     if run_mode == "historical":
         scheduler.add_job(job, "date", run_date=datetime.now() + timedelta(seconds=2))

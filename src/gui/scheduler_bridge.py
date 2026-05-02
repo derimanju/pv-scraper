@@ -134,11 +134,12 @@ class SchedulerBridge:
                     _accounts=accounts,
                     _rq=result_queue,
                 ):
-                    await _orig()
+                    result = await _orig()
+                    succeeded, total = result if result else (len(_accounts), len(_accounts))
                     # Post result after job completes
                     _rq.put_nowait({
-                        "succeeded": len(_accounts),
-                        "total": len(_accounts),
+                        "succeeded": succeeded,
+                        "total": total,
                         "at": datetime.now(),
                     })
 
