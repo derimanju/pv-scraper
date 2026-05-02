@@ -21,7 +21,7 @@ class ControlTab:
         top.pack(fill="x", padx=10, pady=(10, 5))
         self._status_label = tk.Label(top, text="○ 정지", font=("", 12, "bold"))
         self._status_label.pack(side="left")
-        self._result_label = tk.Label(top, text="마지막 수집: -", fg="gray")
+        self._result_label = tk.Label(top, text="마지막: -", fg="gray")
         self._result_label.pack(side="right")
 
         # 버튼
@@ -75,18 +75,22 @@ class ControlTab:
             self._result_label.config(text=status["last_result"])
 
         # 로그 큐 소진
+        entries = []
         while True:
             try:
-                entry = self.bridge.log_queue.get_nowait()
-                self._log.config(state="normal")
-                tag = entry["level"] if entry["level"] in ("WARNING", "ERROR", "CRITICAL") else ""
-                self._log.insert("end", entry["msg"] + "\n", tag)
-                lines = int(self._log.index("end-1c").split(".")[0])
-                if lines > MAX_LOG_LINES:
-                    self._log.delete("1.0", f"{lines - MAX_LOG_LINES}.0")
-                self._log.config(state="disabled")
-                self._log.see("end")
+                entries.append(self.bridge.log_queue.get_nowait())
             except queue.Empty:
                 break
+
+        if entries:
+            self._log.config(state="normal")
+            for entry in entries:
+                tag = entry["level"] if entry["level"] in ("WARNING", "ERROR", "CRITICAL") else ""
+                self._log.insert("end", entry["msg"] + "\n", tag)
+            lines = int(self._log.index("end-1c").split(".")[0])
+            if lines > MAX_LOG_LINES:
+                self._log.delete("1.0", f"{lines - MAX_LOG_LINES}.0")
+            self._log.config(state="disabled")
+            self._log.see("end")
 
         self.frame.after(200, self._poll)
