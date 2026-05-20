@@ -8,6 +8,7 @@ from dotenv import load_dotenv
 
 from src.executor.throttled import ThrottledExecutor
 from src.logger.logger import get_logger, log_account_result, log_critical_failure
+from src.output.base import OutputAdapter
 from src.output.sqlite import SQLiteAdapter
 from src.pipeline.aggregator import aggregate_daily, aggregate_monthly, aggregate_yearly
 from src.pipeline.normalizer import normalize
@@ -35,10 +36,18 @@ def load_accounts(path: str = "config/accounts.yaml") -> list[dict]:
     return accounts
 
 
-def build_adapter(cfg: dict) -> SQLiteAdapter:
-    path = cfg["output"]["path"]
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    adapter = SQLiteAdapter(path)
+def build_adapter(cfg: dict) -> OutputAdapter:
+    output_type = cfg.get("output", {}).get("type", "sqlite")
+    if output_type == "firebase":
+        from src.output.firebase import FirebaseAdapter
+        service_account_path = cfg["output"].get("service_account_path", "config/firebase_credentials.json")
+        collection_name = cfg["output"].get("collection_name", "pv_data")
+        adapter = FirebaseAdapter(service_account_path, collection_name)
+    else:
+        path = cfg["output"]["path"]
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        adapter = SQLiteAdapter(path)
+        
     adapter.setup()
     return adapter
 
@@ -69,7 +78,7 @@ def _extract_period(row: dict, dtype_str: str) -> str | None:
     return None
 
 
-async def run_historical(account: dict, adapter: SQLiteAdapter, cfg: dict) -> None:
+async def run_historical(account: dict, adapter: OutputAdapter, cfg: dict) -> None:
     headless = cfg["scraper"].get("headless", True)
     playwright, context = await login(account["username"], account["password"], headless)
     try:
@@ -92,7 +101,7 @@ async def run_historical(account: dict, adapter: SQLiteAdapter, cfg: dict) -> No
         await playwright.stop()
 
 
-async def run_incremental(account: dict, adapter: SQLiteAdapter, cfg: dict) -> None:
+async def run_incremental(account: dict, adapter: OutputAdapter, cfg: dict) -> None:
     headless = cfg["scraper"].get("headless", True)
     playwright, context = await login(account["username"], account["password"], headless)
     today = datetime.now().strftime("%Y-%m-%d")
@@ -142,7 +151,7 @@ async def run_incremental(account: dict, adapter: SQLiteAdapter, cfg: dict) -> N
         await playwright.stop()
 
 
-def build_scheduler(cfg: dict, accounts: list[dict], adapter: SQLiteAdapter) -> AsyncIOScheduler:
+def build_scheduler(cfg: dict, accounts: list[dict], adapter: OutputAdapter) -> AsyncIOScheduler:
     scheduler = AsyncIOScheduler()
     executor_cfg = cfg["executor"]
     executor = ThrottledExecutor(

@@ -8,8 +8,14 @@ executor:
   jitter_seconds: 10
 
 output:
-  type: sqlite
-  path: ./data/results.db
+  # SQLite Output Example
+  # type: sqlite
+  # path: ./data/results.db
+
+  # Firebase Output Example
+  type: firebase
+  service_account_path: config/firebase_credentials.json
+  collection_name: pv_data
 
 scraper:
   base_url: https://pv.hyosung.com

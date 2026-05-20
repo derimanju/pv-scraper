@@ -1,0 +1,11 @@
+{"ts":"2026-04-28T07:26:19.802Z","cmd":"goto","args":"https://pv.hyosung.com/SrMain/SM010.aspx","origin":"https://pv.hyosung.com/SrMain/SM010.aspx","durationMs":491,"status":"ok","hasCookies":false,"mode":"launched"}
+{"ts":"2026-04-28T07:26:28.220Z","cmd":"snapshot","args":"-i -a -o /tmp/hyosung-login.png","origin":"https://pv.hyosung.com/SrMain/SM010.aspx","durationMs":223,"status":"ok","hasCookies":false,"mode":"launched"}
+{"ts":"2026-04-28T07:26:49.209Z","cmd":"forms","args":"","origin":"https://pv.hyosung.com/SrMain/SM010.aspx","durationMs":5,"status":"ok","hasCookies":false,"mode":"launched"}
+{"ts":"2026-04-28T07:26:49.258Z","cmd":"html","args":"form","origin":"https://pv.hyosung.com/SrMain/SM010.aspx","durationMs":2,"status":"ok","hasCookies":false,"mode":"launched"}
+{"ts":"2026-04-28T07:27:05.658Z","cmd":"screenshot","args":"/tmp/hyosung-login-full.png","origin":"https://pv.hyosung.com/SrMain/SM010.aspx","durationMs":119,"status":"ok","hasCookies":false,"mode":"launched"}
+{"ts":"2026-04-28T07:27:05.706Z","cmd":"js","args":"document.title","origin":"https://pv.hyosung.com/SrMain/SM010.aspx","durationMs":1,"status":"ok","hasCookies":false,"mode":"launched"}
+{"ts":"2026-04-28T07:27:25.697Z","cmd":"js","args":"Array.from(document.querySelectorAll('script')).map(s => s.src || s.textContent.substring(0,200)).filter(Boolean)","origin":"https://pv.hyosung.com/SrMain/SM010.aspx","durationMs":1,"status":"ok","hasCookies":false,"mode":"launched"}
+{"ts":"2026-04-28T07:27:30.578Z","cmd":"js","args":"Array.from(document.querySelectorAll('script')).map(s => s.textContent).join('\\n---\\n')","origin":"https://pv.hyosung.com/SrMain/SM010.aspx","durationMs":1,"status":"ok","hasCookies":false,"mode":"launched"}
+{"ts":"2026-04-28T08:25:47.625Z","cmd":"goto","args":"https://pv.hyosung.com/SrStMng/SSM010.aspx","origin":"https://pv.hyosung.com/SrMain/SM010.aspx","durationMs":636,"status":"ok","hasCookies":false,"mode":"launched"}
+{"ts":"2026-04-28T08:25:47.681Z","cmd":"url","args":"","origin":"https://pv.hyosung.com/SrMain/SM010.aspx","durationMs":4,"status":"ok","hasCookies":false,"mode":"launched"}
+{"ts":"2026-04-28T08:25:47.766Z","cmd":"snapshot","args":"-i","origin":"https://pv.hyosung.com/SrMain/SM010.aspx","durationMs":42,"status":"ok","hasCookies":false,"mode":"launched"}
